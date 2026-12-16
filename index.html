@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#EDF1F0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1514" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Steelhead">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{margin:0}
+img{max-width:100%}
+[hidden]{display:none!important}
+</style>
+<title>Steelhead color wheel</title>
+<style>
+/* Layout: wheel on the left, controls and recommendation on the right; stacked on phones.
+   Palette: cool river-slate neutrals so the wheel's hues carry the color.
+   Type: Barlow Condensed for labels, Inter for reading text. */
+:root{
+  --bg:#EDF1F0; --panel:#F8FAF9; --fg:#13201E; --muted:#556866; --line:#CAD5D3; --soft:#E3E9E7;
+  --ink:#13201E; --warn:#9A4A00; --focus:#0B6BCB;
+  --display:"Avenir Next Condensed","Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --body:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1514; --panel:#161F1E; --fg:#E5EEEC; --muted:#93A8A5; --line:#2B3A38; --soft:#1D2827;
+    --ink:#E5EEEC; --warn:#F0A35E; --focus:#6FB1FF; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1514; --panel:#161F1E; --fg:#E5EEEC; --muted:#93A8A5; --line:#2B3A38; --soft:#1D2827;
+  --ink:#E5EEEC; --warn:#F0A35E; --focus:#6FB1FF; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5}
+a{color:inherit}
+.wrap{max-width:1140px;margin:0 auto;padding-block:20px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{margin-bottom:18px}
+h1{font-family:var(--display);font-weight:700;font-size:40px;line-height:1;letter-spacing:.01em;text-transform:uppercase;margin:0 0 6px}
+.intro{margin:0;color:var(--muted);max-width:66ch;text-wrap:pretty}
+.status{margin:8px 0 0;font-size:12.5px;color:var(--muted)}
+.status.ok{color:var(--fg)}
+.status.ok::before{content:"\25CF  ";color:#2E8B57}
+.label{font-family:var(--display);font-weight:600;font-size:14px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 7px}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+.stage{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);grid-template-areas:"controls" "wheel" "panel"}
+.controls{grid-area:controls;display:grid;gap:14px;min-width:0}
+.wheel-card{grid-area:wheel;min-width:0}
+.panel{grid-area:panel;min-width:0}
+@media (min-width:920px){
+  .stage{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-areas:"wheel controls" "wheel panel";grid-template-rows:auto 1fr;align-items:start}
+  .wheel-card{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
+}
+
+.btn{background:var(--panel);border:1.5px solid var(--line);border-radius:8px;cursor:pointer;min-width:0}
+.btn[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.cond-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cond-btn{padding:9px 12px 10px;text-align:left}
+.cond-btn b{display:block;font-family:var(--display);font-weight:700;font-size:20px;line-height:1.05;letter-spacing:.03em;text-transform:uppercase}
+.cond-btn small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+
+.tint-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+@media (max-width:480px){.tint-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tint-btn{padding:6px 6px 8px;display:flex;flex-direction:column;align-items:stretch;gap:5px;text-align:center}
+.tint-btn .water{height:22px;border-radius:5px;border:1px solid rgba(0,0,0,.15)}
+.tint-btn span{font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+
+.seg-grid{display:grid;gap:8px}
+.seg4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.seg3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:420px){.seg4{grid-template-columns:1fr 1fr}}
+.seg-btn{padding:8px 4px 7px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.seg-btn span{font-family:var(--display);font-weight:600;font-size:15.5px;letter-spacing:.05em;text-transform:uppercase;line-height:1.1;text-align:center}
+.seg-btn em{font-style:normal;font-size:11px;color:var(--muted)}
+.tag{font-family:var(--display);font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--ink);border-radius:999px;padding:0 6px}
+.icon{width:38px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.note{font-size:12.5px;color:var(--muted);margin:7px 0 0;max-width:62ch}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.wheel-card svg{display:block;width:100%;height:auto;max-width:660px;margin:0 auto}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 2px 0;font-size:12.5px;color:var(--muted);justify-content:center}
+.key i{display:inline-block;vertical-align:middle;margin-right:6px}
+.k-solid{width:22px;height:0;border-top:3.5px solid var(--fg)}
+.k-dash{width:22px;height:0;border-top:2.5px dashed var(--fg)}
+.k-rings{width:60px;height:10px;border-radius:2px;background:linear-gradient(90deg,hsl(278 62% 20%),hsl(278 74% 33%),hsl(278 92% 50%),hsl(278 88% 67%),hsl(278 80% 83%))}
+
+.cell{stroke:var(--panel);stroke-width:1}
+.seg-off{fill:var(--line)}
+.lab{font-family:var(--display);font-weight:600;font-size:16px;letter-spacing:.03em;fill:var(--muted);text-transform:uppercase}
+.lab.on{fill:var(--fg);font-weight:700}
+.bracket{fill:none;stroke:var(--fg);stroke-linecap:round}
+.start{fill:none;stroke:var(--fg);stroke-width:2.4}
+.hub-t{fill:#F2F5F4;font-family:var(--display);font-weight:700;text-anchor:middle;letter-spacing:.08em}
+
+.panel h2{font-family:var(--display);font-weight:700;font-size:29px;line-height:1.05;letter-spacing:.02em;text-transform:uppercase;margin:0}
+.panel .meta{font-size:13px;color:var(--muted);margin:3px 0 8px}
+.panel .fish{font-size:19px;font-weight:600;margin:0 0 12px;text-wrap:balance}
+.panel dl{display:grid;grid-template-columns:100px minmax(0,1fr);gap:11px 14px;margin:0}
+.panel dt{font-family:var(--display);font-weight:600;font-size:14px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);padding-top:2px}
+.panel dd{margin:0;text-wrap:pretty}
+@media (max-width:440px){.panel dl{grid-template-columns:1fr;gap:2px 0}.panel dd{margin-bottom:9px}}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:3px 11px 3px 4px;font-size:13.5px;background:var(--bg)}
+.dot{width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.3);flex:none}
+.warn{color:var(--warn);font-weight:500}
+.src{color:var(--muted);font-size:13px}
+
+h3{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:.03em;text-transform:uppercase;margin:32px 0 10px}
+.glance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:720px){.glance{grid-template-columns:1fr 1fr}}
+.g-btn{padding:8px 8px 10px;text-align:center}
+.g-btn svg{display:block;width:100%;height:auto}
+.g-btn b{display:block;font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:.04em;text-transform:uppercase;margin-top:4px}
+.g-btn small{display:block;font-size:12px;color:var(--muted);line-height:1.3;margin-top:2px}
+
+.trows{display:grid;gap:8px}
+.trow{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+.trow.sel{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.trow .icon{width:50px;height:24px;margin-top:2px}
+.trow b{font-family:var(--display);font-weight:700;font-size:18px;letter-spacing:.04em;text-transform:uppercase}
+.trow p{margin:2px 0 0;text-wrap:pretty}
+
+.evidence{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:820px){.evidence{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.evidence .card h4{font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:.05em;text-transform:uppercase;margin:0 0 6px}
+.evidence .card p{margin:0;font-size:14px;text-wrap:pretty}
+.sources{columns:1;column-gap:28px;font-size:13px;color:var(--muted);margin:0;padding-left:18px}
+@media (min-width:820px){.sources{columns:2}}
+.sources li{break-inside:avoid;margin-bottom:6px}
+.sources b{color:var(--fg);font-weight:600}
+.foot{margin:22px 0 0;font-size:12.5px;color:var(--muted);max-width:80ch}
+
+@media (prefers-reduced-motion:no-preference){.cell,.seg{transition:opacity .2s}}
+@media print{
+  :root,:root:not([data-theme="light"]),:root[data-theme="dark"]{--bg:#fff;--panel:#fff;--fg:#111;--muted:#444;--line:#bbb;--soft:#eee;--ink:#111;--warn:#8a3f00;color-scheme:light}
+  .controls{display:none}
+  .stage{grid-template-columns:1fr;grid-template-areas:"wheel" "panel"}
+  .wheel-card{position:static}
+  .card,.trow,.g-btn{break-inside:avoid}
+}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Steelhead color wheel</h1>
+    <p class="intro">Set the water, its tint, the flow trend, the light and your fly size. The bar around the wheel marks the hues to swing, the rings show how dark or light to go, and the black center tells you when to lean on a black fly.</p>
+    <p class="status" id="offline">Saving for offline use…</p>
+  </header>
+
+  <div class="stage">
+    <div class="controls">
+      <div>
+        <p class="label">Water level</p>
+        <div class="seg-grid seg3" id="levels" role="group" aria-label="Water level"></div>
+        <p class="label" style="margin-top:12px">Clarity</p>
+        <div class="seg-grid seg2" id="clarity" role="group" aria-label="Clarity"></div>
+        <p class="note">Clear means you can see 3 ft or more. Dirty runs from about 3 ft down to under 18 in. Low, normal and high are compared with what is typical for that river this time of year.</p>
+      </div>
+      <div>
+        <p class="label">Water tint</p>
+        <div class="tint-grid" id="tints" role="group" aria-label="Water tint"></div>
+      </div>
+      <div>
+        <p class="label">Flow trend (check the gauge's cfs)</p>
+        <div class="seg-grid seg4" id="trends" role="group" aria-label="Flow trend"></div>
+      </div>
+      <div>
+        <p class="label">Light</p>
+        <div class="seg-grid seg3" id="skies" role="group" aria-label="Light"></div>
+      </div>
+      <div>
+        <p class="label">Fly size</p>
+        <div class="seg-grid seg4" id="sizes" role="group" aria-label="Fly size"></div>
+      </div>
+    </div>
+
+    <div class="wheel-card">
+      <div class="card">
+        <div id="wheel"></div>
+        <div class="key">
+          <span><i class="k-solid"></i>Start here</span>
+          <span><i class="k-dash"></i>Accent or hot spot</span>
+          <span><i class="k-rings"></i>Rings, inside to out: deep, dark, pure, light, pale</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel card" id="panel" aria-live="polite"></div>
+  </div>
+
+  <h3>All six waters, same settings</h3>
+  <div class="glance" id="glance"></div>
+
+  <h3>Flow trend on any river</h3>
+  <div class="trows" id="trows"></div>
+
+  <h3>How sure is this?</h3>
+  <div class="evidence">
+    <div class="card"><h4>Solid science</h4><p>Steelhead and other salmonids see color with blue, green and red cones; adults have little or no UV vision. Water filters color in predictable ways: clear water drops red first, tannic water drops blue, and silt or glacial flour cuts light and contrast. Fish react to prey from much shorter range in murky or dim water.</p></div>
+    <div class="card"><h4>Guide consensus</h4><p>Dark, natural and sparse in low clear water. Black, blue and purple as the core colors. A hot spot of pink, orange or chartreuse once the water colors up. Bigger flies in colder, higher, dirtier water. Fish the drop after a high-water event.</p></div>
+    <div class="card"><h4>Still argued</h4><p>No controlled study tests steelhead fly color. Writers split on dirty water (big and black versus bright and gaudy) and on light (bright day, bright fly versus the reverse). Several respected voices rank color well behind size, depth and swing speed.</p></div>
+  </div>
+
+  <h3>Sources</h3>
+  <ul class="sources" id="sources"></ul>
+
+  <p class="foot">The book text of Dec Hogan's A Passion for Steelhead, Trey Combs's Steelhead Fly Fishing and Bill McMillan's Dry Line Steelhead could not be checked online, so those authors appear only through interviews and second-hand accounts. Recipes are rules of thumb for swung flies; your river's local knowledge beats the wheel.</p>
+</div>
+
+<script>
+(function(){
+  /* ---------- color model: 24 hues x 5 tone rings ---------- */
+  var HUES=[54,66,80,100,130,155,175,192,212,228,245,262,278,292,308,320,330,343,356,8,24,32,42,48];
+  var LABELS={0:'Yellow',2:'Chartreuse',4:'Green',6:'Teal',8:'Blue',10:'Indigo',12:'Purple',14:'Magenta',16:'Pink',18:'Red',20:'Orange',22:'Gold'};
+  var LIT=[20,33,50,67,83], SAT=[62,74,92,88,80];
+  var BLACK='#111514', WHITE='#F4F6F5';
+  function col(i,r){return 'hsl('+HUES[i]+' '+SAT[r]+'% '+LIT[r]+'%)';}
+
+  /* Named fly colors: which wheel cells each one covers. */
+  var PICK={
+    K:{n:'Black'},
+    W:{n:'White'},
+    blueD:{n:'Dark blue',h:[8,9],r:[0,1],sw:[9,1]},
+    purpleD:{n:'Dark purple',h:[11,12,13],r:[0,1],sw:[12,1]},
+    purpleP:{n:'Purple',h:[12,13],r:[2,2],sw:[12,2]},
+    oliveD:{n:'Olive',h:[2,3],r:[0,1],sw:[2,1]},
+    brownD:{n:'Brown',h:[20,21,22],r:[0,0],sw:[21,0]},
+    pinkHot:{n:'Hot pink',h:[15,16,17],r:[2,2],sw:[16,2]},
+    orangeHot:{n:'Hot orange',h:[20,21],r:[2,2],sw:[20,2]},
+    redP:{n:'Red',h:[18,19],r:[1,2],sw:[18,2]},
+    chartHot:{n:'Chartreuse',h:[1,2],r:[2,3],sw:[2,2]},
+    goldHot:{n:'Gold or yellow',h:[22,23,0],r:[2,2],sw:[23,2]}
+  };
+  var HOT=['pinkHot','orangeHot','chartHot','goldHot','redP','purpleP'];
+
+  /* ---------- water level and clarity ---------- */
+  var COND={
+    lc:{n:'Low & clear',sub:'3+ ft visibility',dirt:.4,size:0,flash:0,
+      base:{K:.9,blueD:.85,purpleD:.85,oliveD:.6,brownD:.45},
+      head:'Dark, natural and sparse.',
+      why:'Fish get a long look at the fly. Guides favor slim, dark or natural flies with little flash, and several say bright flies spook fish here (Cutchin; Kubie Brown; Harris; Baker-McGarva).'},
+    hc:{n:'High & clear',sub:'high but green, 3+ ft',dirt:.6,size:2,flash:1,
+      base:{K:.85,blueD:.8,purpleD:.85,purpleP:.6,pinkHot:.5,orangeHot:.45},
+      head:'Bigger and dark, with contrast.',
+      why:'For high but green water, Cutchin calls for big dark flies in black, blue or purple with contrast, on heavier tips. Many guides add a small pink or orange hot spot.'},
+    nc:{n:'Normal & clear',sub:'typical level, 3+ ft',dirt:.5,size:1,flash:1,
+      base:{K:.9,blueD:.85,purpleD:.85,purpleP:.45,oliveD:.45,pinkHot:.35,orangeHot:.35},
+      head:'Dark, medium size, small hot spot.',
+      why:'Sources mostly describe low or high water, so this setting blends those two recipes. Black, blue and purple still lead in clear water (Nicholas; Cutchin), with a small pink or orange hot spot as an option.'},
+    ld:{n:'Low & dirty',sub:'stained, about 18 in to 3 ft',dirt:.9,size:1,flash:2,
+      base:{K:.85,pinkHot:.8,orangeHot:.75,purpleD:.6,purpleP:.6,chartHot:.55,redP:.4},
+      head:'Black with a hot spot.',
+      why:'In the 18 in to 3 ft band, Cutchin recommends black with a chartreuse, orange or pink hot spot and a medium profile. Nicholas leans pink or purple in brownish water, and Hickman’s switch to pink drew the take in colored water.'},
+    nd:{n:'Normal & dirty',sub:'typical level, colored water',dirt:.95,size:1,flash:2,
+      base:{K:.95,purpleD:.75,blueD:.6,pinkHot:.75,orangeHot:.7,chartHot:.6,purpleP:.55,goldHot:.35,redP:.35},
+      head:'Black with a bright hot spot.',
+      why:'This setting blends the low and high dirty recipes. Cutchin’s stained-water advice is black with a chartreuse, orange or pink hot spot; as visibility drops toward 18 in, go bigger and darker (Larison; Baker-McGarva).'},
+    hd:{n:'High & dirty',sub:'under 18 in visibility',dirt:1,size:2,flash:3,
+      base:{K:1,purpleD:.85,blueD:.8,chartHot:.6,pinkHot:.6,orangeHot:.6,goldHot:.45},
+      head:'Big and black, with hot accents and flash.',
+      why:'Larison’s rule for high murky water is go big, go black, and Baker-McGarva says a dark silhouette beats a bright fly in dirty water. Other guides go gaudy (Crans; Elliott; ODFW), and Cutchin says white, chartreuse or pink can show when fish see the fly from deeper. This is the most disputed call on the sheet.'}
+  };
+  var CORDER=['lc','nc','hc','ld','nd','hd'];
+  var DIRTIER={lc:'ld',nc:'nd',hc:'hd',ld:'nd',nd:'hd',hd:'hd'}, CLEARER={lc:'lc',nc:'lc',hc:'nc',ld:'lc',nd:'nc',hd:'nd'};
+
+  /* ---------- water tint ---------- */
+  var TINT={
+    clear:{n:'Clear or N/A',water:'linear-gradient(180deg,#f1f6f7,#c9dbe0)',
+      text:'No noticeable tint, or you are not sure. The recipe comes only from water level, clarity, trend, light and fly size.',
+      sci:'Even in clear water, red fades first with distance because water absorbs long wavelengths (Pope and Fry 1997).'},
+    green:{n:'Green',water:'linear-gradient(180deg,#5d9c86,#2f6b5a)',
+      text:'Classic steelhead green. Fish the base recipe: in perfect green water Nicholas leads with black, blue and purple.',
+      sci:'Water itself absorbs red first, so reds and oranges fade with distance even in clear water (Pope and Fry 1997).'},
+    muddy:{n:'Muddy',water:'linear-gradient(180deg,#8a6a45,#5a4129)',kBoost:.1,flash:1,
+      atLeast:[['pinkHot',.7],['purpleP',.6]],mul:[['blueD',.85]],
+      text:'Silt cuts light and contrast. Most fly sources lean dark and big for silhouette (Larison; Baker-McGarva; River Runner’s O’Donnell). Nicholas favors pink or purple in brownish water, and ODFW’s tips say orange, pink or chartreuse in high water.',
+      sci:'Sediment mostly dims light and flattens contrast; how much it shifts color depends on the sediment (Nieman et al. 2018).'},
+    sandy:{n:'Sandy',water:'linear-gradient(180deg,#d2c19b,#a8936a)',kBoost:.1,
+      atLeast:[['chartHot',.6],['orangeHot',.6]],mul:[['W',0]],
+      text:'Pale silt or clay. A dark fly stands out against a light background and pale flies blend in, so pair a dark body with a bright hot spot. Thornton still favors bright flies in cream-colored clay water.',
+      sci:'Fish react to prey from far shorter range as turbidity rises (Hansen et al. 2013; Sweka and Hartman 2001), so contrast is what gets a fly found.'},
+    glacial:{n:'Glacial',water:'linear-gradient(180deg,#9cc9c4,#5f9f9c)',kBoost:.1,
+      atLeast:[['orangeHot',.65],['chartHot',.6],['purpleD',.7],['W',.4]],mul:[['redP',.3]],
+      text:'Glacial flour, as on the Sandy, Skagit–Sauk or Skeena. Cutchin reports red reads near-black within a foot or two, dark wins near the surface, and white, chartreuse or orange can work deeper. Clarity is often best at first light. Black, orange and purple are Skagit favorites.',
+      sci:'Glacial flour strips short wavelengths and water strips red, leaving blue-green light (Rose et al. 2014; NASA).'},
+    tannic:{n:'Tannic',water:'linear-gradient(180deg,#a36a2c,#5e3a14)',flash:1,
+      atLeast:[['chartHot',.7],['goldHot',.6],['orangeHot',.6]],mul:[['blueD',.75]],
+      text:'Tea-colored water from dissolved organics. Thornton recommends large flies with silver and fluorescent colors because tannin dulls color, and Great Lakes guides lean chartreuse, orange and gaudy flash (Redmond).',
+      sci:'Dissolved organic matter absorbs mostly blue light, so blue and purple read as dark shapes while yellow, orange and chartreuse keep their color (Thrane et al. 2014).'}
+  };
+  var TORDER_TINT=['clear','green','muddy','sandy','glacial','tannic'];
+
+  /* ---------- flow trend ---------- */
+  var TREND={
+    rising:{n:'Rising',pts:'3,15 13,12 24,7 35,3',
+      text:'Climbing and getting murkier, usually tough fishing. Cutchin’s advice is to skip brown, rising water. If you fish it, go bigger and lean toward the dirty-water recipe; Thornton looks to tailouts on a rise.'},
+    peaking:{n:'Peaking',path:'M3 15 Q19 -6 35 15',
+      text:'Flat at the top. Fish close: Larison steers a big dark fly along the bank and inside seams, and Vokey notes anglers forget to fish close to shore in high water.'},
+    falling:{n:'Falling',pts:'3,3 13,6 24,11 35,15',
+      text:'Dropping and clearing, often the best window. Cutchin says fish the drop, not the peak, and Checchio’s best days came a few days after a freshet as the river dropped to light green. Step toward the clear-water recipe and lighter tips as it clears.'},
+    steady:{n:'Steady',pts:'3,9 11,8 19,10 27,8 35,9',
+      text:'Hold the recipe. Size, depth and swing speed usually matter more than color (Field & Stream’s Dean dispatch; Morrish).'}
+  };
+  var TORDER=['rising','peaking','falling','steady'];
+
+  /* ---------- light ---------- */
+  var SKY={
+    sun:{n:'Bright sun',icon:'<circle cx="19" cy="9" r="4.5"/><path d="M19 1v2M19 15v2M11 9h2M25 9h2M13.5 3.5l1.4 1.4M23.1 13.1l1.4 1.4M24.5 3.5l-1.4 1.4M14.9 13.1l-1.4 1.4"/>',
+      text:'Several guides add orange or red in sun (Larimer; Larimer Outfitters; Nicholas). In very clear sunny water Larimer keeps colors muted. Morrish notes dark flies work on bright days too.'},
+    mixed:{n:'Mixed',icon:'<circle cx="15" cy="8" r="4"/><path d="M14 15h14a4 4 0 0 0-3-7 6 6 0 0 0-11 3 3 3 0 0 0 0 4z"/>',
+      text:'No light adjustment. Pick bright sun or low light when one clearly applies.'},
+    low:{n:'Low light',icon:'<path d="M9 15h20a5 5 0 0 0-4-8 7 7 0 0 0-13 2 4 4 0 0 0-3 6z"/>',
+      text:'Overcast, dawn or dusk: black, black and blue, or purple (Larimer; Steinhauer; Baker-McGarva). Fish see a shorter distance in dim light (Mazur and Beauchamp 2003), so silhouette matters more.'}
+  };
+  var SORDER=['sun','mixed','low'];
+
+  /* ---------- fly size ---------- */
+  var SIZE=[
+    {k:'small',n:'Small',d:'#4–8 hooks, about 1–2 in, slim and sparse'},
+    {k:'medium',n:'Medium',d:'about 2–3 in'},
+    {k:'big',n:'Big',d:'3–5 in, long profile; Intruder-style flies stay sparse for their size'}
+  ];
+  var ZORDER=['auto','small','medium','big'];
+  var FLASH=['Minimal or none','A touch','Moderate','Plenty'];
+
+  /* ---------- engine ---------- */
+  function suggestedSize(s){
+    var z=COND[s.c].size;
+    if(s.t==='rising')z++;
+    if(s.t==='falling')z--;
+    return Math.max(0,Math.min(2,z));
+  }
+  function compute(s){
+    var c=COND[s.c],w={},k;
+    function set(key,v){w[key]=Math.min(1,Math.max(0,v));}
+    function atLeast(key,v){set(key,Math.max(w[key]||0,v));}
+    function mul(key,fac){if(w[key])set(key,w[key]*fac);}
+    for(k in c.base)set(k,c.base[k]);
+
+    var nb=s.t==='rising'?DIRTIER[s.c]:s.t==='falling'?CLEARER[s.c]:null;
+    if(nb&&nb!==s.c){for(k in COND[nb].base)atLeast(k,COND[nb].base[k]*.55);}
+    if(s.t==='rising')HOT.forEach(function(h){mul(h,1.1);});
+    if(s.t==='falling')HOT.forEach(function(h){mul(h,.85);});
+
+    var tn=TINT[s.tint];
+    (tn.atLeast||[]).forEach(function(p){atLeast(p[0],p[1]*c.dirt);});
+    (tn.mul||[]).forEach(function(p){mul(p[0],p[1]);});
+    if(tn.kBoost)set('K',(w.K||0)+tn.kBoost);
+
+    var clear=s.c.charAt(1)==='c';
+    if(s.sky==='sun'){if(clear){atLeast('redP',.45);atLeast('orangeHot',.45);}else atLeast('orangeHot',.8);}
+    if(s.sky==='low'){set('K',(w.K||0)+.1);atLeast('purpleD',.8);HOT.forEach(function(h){mul(h,.8);});}
+
+    var sug=suggestedSize(s);
+    var sz=s.size==='auto'?sug:SIZE.findIndex(function(x){return x.k===s.size;});
+    if(sz===0){HOT.forEach(function(h){mul(h,.7);});atLeast('oliveD',.5);atLeast('brownD',.4);}
+    if(sz===2){HOT.forEach(function(h){mul(h,1.1);});}
+
+    var flash=c.flash+(tn.flash||0)+(sz===0?-1:sz===2?1:0);
+    flash=Math.max(0,Math.min(3,flash));
+    return {w:w,size:sz,sug:sug,flash:flash};
+  }
+
+  /* ---------- geometry ---------- */
+  var RING=[[58,80],[80,102],[102,124],[124,146],[146,168]];
+  function polar(r,a){var t=a*Math.PI/180;return [r*Math.sin(t),-r*Math.cos(t)];}
+  function f(n){return n.toFixed(2);}
+  function sector(r0,r1,a0,a1){
+    var p0=polar(r1,a0),p1=polar(r1,a1),p2=polar(r0,a1),p3=polar(r0,a0),lg=(a1-a0)>180?1:0;
+    return 'M'+f(p0[0])+' '+f(p0[1])+'A'+r1+' '+r1+' 0 '+lg+' 1 '+f(p1[0])+' '+f(p1[1])+
+      'L'+f(p2[0])+' '+f(p2[1])+'A'+r0+' '+r0+' 0 '+lg+' 0 '+f(p3[0])+' '+f(p3[1])+'Z';
+  }
+  function arc(r,a0,a1){
+    var p0=polar(r,a0),p1=polar(r,a1),lg=(a1-a0)>180?1:0;
+    return 'M'+f(p0[0])+' '+f(p0[1])+'A'+r+' '+r+' 0 '+lg+' 1 '+f(p1[0])+' '+f(p1[1]);
+  }
+  function runs(test){
+    var out=[],i,j,len;
+    for(i=0;i<24;i++){
+      if(test(i)&&!test((i+23)%24)){
+        j=i;len=1;
+        while(test((j+1)%24)&&len<24){j=(j+1)%24;len++;}
+        out.push([i,len]);
+      }
+    }
+    if(!out.length&&test(0))out.push([0,24]);
+    return out;
+  }
+  function span(rn){return [rn[0]*15-7.5,(rn[0]+rn[1]-1)*15+7.5];}
+
+  function wheelSvg(res,mini){
+    var w=res.w,cell=[],hueW=[],i,r,k,out='';
+    for(i=0;i<24;i++){cell.push([0,0,0,0,0]);hueW.push(0);}
+    for(k in PICK){
+      var p=PICK[k],v=w[k]||0;
+      if(!p.h||v<=0)continue;
+      p.h.forEach(function(h){
+        hueW[h]=Math.max(hueW[h],v);
+        for(var rr=p.r[0];rr<=p.r[1];rr++)cell[h][rr]=Math.max(cell[h][rr],v);
+      });
+    }
+    var view=mini?214:316;
+    for(r=0;r<5;r++)for(i=0;i<24;i++){
+      var cv=cell[i][r],op=cv>0?.38+.62*cv:.3;
+      out+='<path class="cell" d="'+sector(RING[r][0],RING[r][1],i*15-7.5,i*15+7.5)+'" style="fill:'+col(i,r)+';opacity:'+op.toFixed(2)+'"/>';
+    }
+    for(k in PICK){
+      var pk=PICK[k];
+      if(!pk.h||(w[k]||0)<.75)continue;
+      runs(function(x){return pk.h.indexOf(x)>-1;}).forEach(function(rn){
+        var sp=span(rn);
+        out+='<path class="start" d="'+sector(RING[pk.r[0]][0]+1,RING[pk.r[1]][1]-1,sp[0]+.6,sp[1]-.6)+'"/>';
+      });
+    }
+    for(i=0;i<24;i++){
+      var d=sector(176,193,i*15-7.5,i*15+7.5);
+      if(hueW[i]>=.75)out+='<path class="seg" d="'+d+'" style="fill:'+col(i,2)+'"/>';
+      else if(hueW[i]>=.35)out+='<path class="seg" d="'+d+'" style="fill:'+col(i,2)+';opacity:.5"/>';
+      else out+='<path class="seg seg-off" d="'+d+'" style="opacity:.55"/>';
+    }
+    runs(function(x){return hueW[x]>=.75;}).forEach(function(rn){
+      var sp=span(rn);
+      out+='<path class="bracket" d="'+arc(201,sp[0]+.5,sp[1]-.5)+'" style="stroke-width:'+(mini?5:4)+'"/>';
+    });
+    runs(function(x){return hueW[x]>=.35&&hueW[x]<.75;}).forEach(function(rn){
+      var sp=span(rn);
+      out+='<path class="bracket" d="'+arc(201,sp[0]+.5,sp[1]-.5)+'" style="stroke-width:'+(mini?3.5:2.6)+';stroke-dasharray:'+(mini?'3 5':'4 5')+'"/>';
+    });
+    var kw=w.K||0,ww=w.W||0;
+    out+='<circle r="54" style="fill:'+WHITE+';opacity:'+(.2+.8*ww).toFixed(2)+';stroke:var(--line);stroke-width:1"/>';
+    out+='<circle r="46" style="fill:'+BLACK+'"/>';
+    if(!mini){
+      var status=kw>=.75?'START HERE':kw>=.35?'ACCENT':'OPTIONAL';
+      out+='<text class="hub-t" y="-2" style="font-size:16px">BLACK</text>';
+      out+='<text class="hub-t" y="16" style="font-size:10.5px;font-weight:600;opacity:.85">'+status+'</text>';
+      for(i=0;i<24;i+=2){
+        var a=i*15,pp=polar(211,a),sn=Math.sin(a*Math.PI/180),cs=Math.cos(a*Math.PI/180);
+        var anchor=sn>.35?'start':(sn<-.35?'end':'middle');
+        var y=pp[1];
+        if(Math.abs(sn)<=.35)y+=cs>0?-6:15;else y+=5;
+        var on=Math.max(hueW[i],hueW[(i+1)%24],hueW[(i+23)%24])>=.35;
+        out+='<text class="lab'+(on?' on':'')+'" x="'+f(pp[0])+'" y="'+f(y)+'" text-anchor="'+anchor+'">'+LABELS[i]+'</text>';
+      }
+    }
+    return {svg:'<svg viewBox="'+(-view)+' '+(-view)+' '+(2*view)+' '+(2*view)+'" role="img" aria-label="ARIA">'+out+'</svg>'};
+  }
+
+  /* ---------- state ---------- */
+  var state={c:'hd',tint:'clear',t:'falling',sky:'mixed',size:'auto'};
+  try{
+    var hp=(location.hash||'').replace('#','').split('-');
+    if(hp.length===5){
+      if(COND[hp[0]])state.c=hp[0];
+      if(TINT[hp[1]])state.tint=hp[1];
+      if(TREND[hp[2]])state.t=hp[2];
+      if(SKY[hp[3]])state.sky=hp[3];
+      if(ZORDER.indexOf(hp[4])>-1)state.size=hp[4];
+    }
+  }catch(_){}
+
+  try{if(!location.hash){var sv=JSON.parse(localStorage.getItem('swheel-state')||'null');if(sv){if(COND[sv.c])state.c=sv.c;if(TINT[sv.tint])state.tint=sv.tint;if(TREND[sv.t])state.t=sv.t;if(SKY[sv.sky])state.sky=sv.sky;if(ZORDER.indexOf(sv.size)>-1)state.size=sv.size;}}}catch(_){}
+
+  var $=function(id){return document.getElementById(id);};
+  function swatch(p){return p==='K'?BLACK:p==='W'?WHITE:col(PICK[p].sw[0],PICK[p].sw[1]);}
+  function trendIcon(k,cls){
+    var d=TREND[k];
+    return '<svg class="icon '+(cls||'')+'" viewBox="0 0 38 18" aria-hidden="true">'+(d.path?'<path d="'+d.path+'"/>':'<polyline points="'+d.pts+'"/>')+'</svg>';
+  }
+  function skyIcon(k){return '<svg class="icon" viewBox="0 0 38 18" aria-hidden="true">'+SKY[k].icon+'</svg>';}
+  function sizeIcon(k){
+    var m={auto:'<path d="M6 9h26M10 5l-4 4 4 4M28 5l4 4-4 4"/>',small:'<path d="M14 9h10M20 6l4 3-4 3"/>',medium:'<path d="M10 9h18M24 5l4 4-4 4"/>',big:'<path d="M4 9h30M29 4l5 5-5 5M8 5v8"/>'};
+    return '<svg class="icon" viewBox="0 0 38 18" aria-hidden="true">'+m[k]+'</svg>';
+  }
+
+  function build(){
+    var h='';
+    [['l','Low'],['n','Normal'],['h','High']].forEach(function(x){h+='<button type="button" class="btn seg-btn" data-k="lvl" data-v="'+x[0]+'"><span>'+x[1]+'</span></button>';});
+    $('levels').innerHTML=h;
+    h='';
+    [['c','Clear','3+ ft visibility'],['d','Dirty','under 3 ft']].forEach(function(x){h+='<button type="button" class="btn seg-btn" data-k="clr" data-v="'+x[0]+'"><span>'+x[1]+'</span><em>'+x[2]+'</em></button>';});
+    $('clarity').innerHTML=h;
+    h='';
+    TORDER_TINT.forEach(function(k){h+='<button type="button" class="btn tint-btn" data-k="tint" data-v="'+k+'"><i class="water" style="background:'+TINT[k].water+'"></i><span>'+TINT[k].n+'</span></button>';});
+    $('tints').innerHTML=h;
+    h='';
+    TORDER.forEach(function(k){h+='<button type="button" class="btn seg-btn" data-k="t" data-v="'+k+'">'+trendIcon(k)+'<span>'+TREND[k].n+'</span></button>';});
+    $('trends').innerHTML=h;
+    h='';
+    SORDER.forEach(function(k){h+='<button type="button" class="btn seg-btn" data-k="sky" data-v="'+k+'">'+skyIcon(k)+'<span>'+SKY[k].n+'</span></button>';});
+    $('skies').innerHTML=h;
+    h='';
+    ZORDER.forEach(function(k){
+      var label=k==='auto'?'Match water':SIZE[['small','medium','big'].indexOf(k)].n;
+      h+='<button type="button" class="btn seg-btn" data-k="size" data-v="'+k+'">'+sizeIcon(k)+'<span>'+label+'</span><em class="sugg" data-z="'+k+'"></em></button>';
+    });
+    $('sizes').innerHTML=h;
+    h='';
+    TORDER.forEach(function(k){h+='<div class="trow" data-k="t" data-v="'+k+'" role="button" tabindex="0">'+trendIcon(k)+'<div><b>'+TREND[k].n+'</b><p>'+TREND[k].text+'</p></div></div>';});
+    $('trows').innerHTML=h;
+    $('sources').innerHTML=SOURCES.map(function(s){
+      return '<li><b>'+s[0]+'</b> '+s[1]+(s[2]?' <a href="'+s[2]+'" target="_blank" rel="noopener">Link</a>':'')+'</li>';
+    }).join('');
+  }
+
+  function chips(list){
+    if(!list.length)return '<span class="src">None</span>';
+    return '<div class="chips">'+list.map(function(k){
+      return '<span class="chip"><span class="dot" style="background:'+swatch(k)+'"></span>'+(k==='K'?'Black':k==='W'?'White':PICK[k].n)+'</span>';
+    }).join('')+'</div>';
+  }
+
+  function render(){
+    state.lvl=state.c.charAt(0);state.clr=state.c.charAt(1);
+    var c=COND[state.c],tn=TINT[state.tint],tr=TREND[state.t],sk=SKY[state.sky];
+    var res=compute(state),w=res.w;
+    var keys=Object.keys(w).filter(function(k){return w[k]>=.35;}).sort(function(a,b){return w[b]-w[a];});
+    var start=keys.filter(function(k){return w[k]>=.75;}),acc=keys.filter(function(k){return w[k]<.75;});
+    var ws=wheelSvg(res,false).svg;
+    var label='Color wheel for '+c.n+', '+tn.n.toLowerCase()+' water, '+tr.n.toLowerCase()+'. Start with '+start.map(function(k){return k==='K'?'black':k==='W'?'white':PICK[k].n.toLowerCase();}).join(', ')+'.';
+    $('wheel').innerHTML=ws.replace('ARIA',label.replace(/"/g,''));
+
+    var sz=SIZE[res.size],sug=SIZE[res.sug],warn='';
+    if(state.size!=='auto'){
+      if(res.size===0&&res.sug===2)warn='<br><span class="warn">A tiny, sparse fly in high, dirty water is a common mistake (Morrish).</span>';
+      else if(res.size===2&&res.sug===0)warn='<br><span class="warn">In low, clear water big flies tend to draw pulls more than hookups (Nicholas), and sizing down often triggers a shy fish (Modern Steelhead Flies).</span>';
+    }
+    var flashNote=state.tint==='tannic'?' Silver or copper (Thornton; Redmond).':state.tint==='glacial'?' Gold, as in Cutchin’s black-and-gold for the murkiest water.':'';
+    $('panel').innerHTML=
+      '<h2>'+c.n+' <span style="color:var(--muted)">/ '+tr.n+'</span></h2>'+
+      '<p class="meta">'+tn.n+' water · '+sk.n+' · '+sz.n+' fly</p>'+
+      '<p class="fish">'+c.head+'</p>'+
+      '<dl>'+
+      '<dt>Start with</dt><dd>'+chips(start)+'</dd>'+
+      '<dt>Accents</dt><dd>'+chips(acc)+'</dd>'+
+      '<dt>Size</dt><dd>'+sz.n+': '+sz.d+'. Suggested for this water: '+sug.n.toLowerCase()+'. Colder water pushes size up (Larimer; Cutchin uses 3–5 in below about 42°F and about 2 in at 42–50°F).'+warn+'</dd>'+
+      '<dt>Flash</dt><dd>'+FLASH[res.flash]+'.'+flashNote+'</dd>'+
+      '<dt>Why</dt><dd>'+c.why+'</dd>'+
+      '<dt>Tint</dt><dd>'+tn.text+' <span class="src">Science: '+tn.sci+'</span></dd>'+
+      '<dt>Light</dt><dd>'+sk.text+'</dd>'+
+      '<dt>Trend</dt><dd>'+tr.text+'</dd>'+
+      '</dl>';
+
+    var g='';
+    CORDER.forEach(function(k){
+      var s2={c:k,tint:state.tint,t:state.t,sky:state.sky,size:state.size};
+      var r2=compute(s2);
+      g+='<button type="button" class="btn g-btn" data-k="c" data-v="'+k+'" aria-label="'+COND[k].n+'">'+wheelSvg(r2,true).svg.replace('ARIA',COND[k].n)+'<b>'+COND[k].n+'</b><small>'+COND[k].head+'</small></button>';
+    });
+    $('glance').innerHTML=g;
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-k][data-v]'),function(b){
+      var on=state[b.getAttribute('data-k')]===b.getAttribute('data-v');
+      if(b.classList.contains('trow'))b.classList.toggle('sel',on);
+      else b.setAttribute('aria-pressed',on?'true':'false');
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.sugg'),function(e){
+      var z=e.getAttribute('data-z');
+      e.innerHTML=(z!=='auto'&&SIZE[res.sug].k===z)?'<span class="tag">Suggested</span>':(z==='auto'?'now: '+SIZE[res.sug].n.toLowerCase():'&nbsp;');
+    });
+    try{history.replaceState(null,'','#'+[state.c,state.tint,state.t,state.sky,state.size].join('-'));}catch(_){}
+    try{localStorage.setItem('swheel-state',JSON.stringify(state));}catch(_){}
+  }
+
+  function choose(el){
+    var k=el.getAttribute('data-k'),v=el.getAttribute('data-v');
+    if(!k||v===null)return;
+    if(k==='lvl')state.c=v+state.c.charAt(1);
+    else if(k==='clr')state.c=state.c.charAt(0)+v;
+    else state[k]=v;
+    render();
+  }
+  document.addEventListener('click',function(ev){
+    var b=ev.target.closest('[data-k][data-v]');
+    if(b)choose(b);
+  });
+  document.addEventListener('keydown',function(ev){
+    var b=ev.target.closest&&ev.target.closest('.trow');
+    if(b&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();choose(b);}
+  });
+
+  var SOURCES=[
+    ['Marshall Cutchin, MidCurrent (2026):','fly color by visibility for the summer swing, including glacial water.','https://midcurrent.com/v2/choosing-steelhead-fly-color-for-water-clarity-summer-swing-2026/'],
+    ['Marshall Cutchin, MidCurrent (2026):','glacial versus clear flows.','https://midcurrent.com/v2/reading-water-color-for-the-summer-swing-fly-visibility-in-glacial-vs-clear-flows/'],
+    ['Marshall Cutchin, MidCurrent (2026):','winter green water and fishing the drop.','https://midcurrent.com/v2/january-winter-steelhead-in-southern-oregon-northern-california-plan-around-green-water/'],
+    ['Tom Larimer via Deneki (2010):','color by sun and water color.','https://deneki.com/2010/05/selecting-steelhead-flies/'],
+    ['Larimer Outfitters (2011):','fly color for winter steelhead.','https://oregonflyfishingreport.blogspot.com/2011/02/fly-color-for-winter-steelhead.html'],
+    ['Jay Nicholas, Oregon Fly Fishing Blog (2017):','best winter steelhead fly colors, by shade of green.','https://oregonflyfishingblog.com/2017/01/09/best-winter-steelhead-fly-colors/'],
+    ['Scott Baker-McGarva via Deneki (2012):','black flies and silhouette.','https://deneki.com/2012/06/steelhead-fly-selection-black-flies'],
+    ['John Larison, Fly Fisherman:','tips for high-water steelhead.','https://www.flyfisherman.com/editorial/tips-for-high-water-steelhead/152573'],
+    ['Kubie Brown, MidCurrent (2025):','low, clear fall water.','https://midcurrent.com/techniques/autumn-chrome-5-tricks-to-help-you-catch-more-west-coast-steelhead-on-the-swing/'],
+    ['Ken Morrish, Fly Water Travel:','basic spey tactics; flies as the least important factor.','https://farbank.com/blogs/fly-water-travel/basic-spey-tactics-for-steelhead-a-gross-oversimplification'],
+    ['Curtis Steinhauer, West End Fly Fishing (2012):','a brightness scale for steelhead colors.','https://westendflyfishing.blogspot.com/2012/06/on-steelhead-fly-selection.html'],
+    ['Barry Thornton, BC Adventure:','water color and fly choice in BC rivers.','https://bcadventure.com/adventure/angling/protalk/thornton/steelhead4.phtml'],
+    ['Field & Stream, Dispatch from the Dean:','why color should not drive fly selection.','https://www.fieldandstream.com/blogs/flytalk/dispatch-from-the-dean-why-color-shouldnt-dictate-your-fly-selection/'],
+    ['Louis Cahill on Jeff Hickman, Gink & Gasoline:','switching to pink in colored water.','https://www.ginkandgasoline.com/fly-fishing-tips-technique/working-a-steelhead'],
+    ['Michael Checchio, California Fly Fisher:','steelhead green and the drop after a freshet.','https://calflyfisher.com/stories/beneath-the-surface-steelhead-green/'],
+    ['Chris O’Donnell, River Runner Outfitters:','winter steelhead survival guide.','https://chris-odonnell-rt78.squarespace.com/blog/winter-steelhead-survival-guide'],
+    ['Chandler Crans, Trident Fly Fishing:','how to choose steelhead flies.','https://www.tridentflyfishing.com/blog/how-to-choose-the-best-steelhead-flies/'],
+    ['Loren Elliott, Fly Tyer:','guide flies for winter steelheading.','https://www.flytyer.com/best-guide-flies-winter-steelheading/'],
+    ['ODFW:','steelhead fishing tips.','https://myodfw.com/node/712'],
+    ['Matt Redmond, Fly Fisherman:','Great Lakes steelhead streamers and tannic water.','https://www.flyfisherman.com/editorial/great-lakes-steelhead-streamers/512692'],
+    ['April Vokey, Fly Fisherman:','British Columbia steelhead.','https://www.flyfisherman.com/editorial/april-vokeys-british-columbia-steelhead/456777'],
+    ['Skagit–Sauk River Journal (Frank Amato):','glacial water and popular colors.','https://www.flyanglersonline.com/features/greatrivers/skagitsauk/'],
+    ['Trey and Mark Combs, Wet Fly Swing podcast:','black and purple as today’s top steelhead colors (as relayed).','https://www.wetflyswing.com/trey-combs-and-mark-combs-on-steelhead-history-classic-flies-and-grease-line-fishing/'],
+    ['Dec Hogan, Wet Fly Swing podcast:','the swing matters more than a fly’s exact look (paraphrased).','https://www.wetflyswing.com/dec-hogan-jonathan-farmer-marty-howard-on-steelhead-fly-design-and-fishing-culture/'],
+    ['Novales Flamarique (2005), J Comp Physiol A:','cone pigments of Pacific salmon.','https://link.springer.com/doi/10.1007/s00359-004-0573-9'],
+    ['Cheng and Novales Flamarique (2007), Visual Neuroscience:','adult salmon cones express blue opsin.','https://www.cambridge.org/core/journals/visual-neuroscience/article/abs/photoreceptor-distribution-in-the-retina-of-adult-pacific-salmon-corner-cones-express-blue-opsin/B1FCBED1CDD8ACCBCE5BB9DF33EBD974'],
+    ['Hansen, Beauchamp and Schoen (2013), Trans Am Fish Soc:','salmonid reaction distance versus light and turbidity.','https://digital.lib.washington.edu/researchworks/bitstreams/e1489954-d657-481a-89b5-b44c890d82ab/download'],
+    ['Mazur and Beauchamp (2003), Environ Biol Fishes:','trout reaction distance versus light.','https://pubs.usgs.gov/publication/70045301'],
+    ['Harvey and White (2008), Trans Am Fish Soc:','salmonid feeding in turbid water.','https://research.fs.usda.gov/treesearch/43927'],
+    ['Thrane et al. (2014), Ecosystems:','dissolved organic matter absorbs blue light.','https://link.springer.com/doi/10.1007/s10021-014-9776-2'],
+    ['NASA Earth Observatory:','how glacial flour turns water turquoise.','https://science.nasa.gov/earth/earth-observatory/how-glaciers-turn-lakes-turquoise-145055'],
+    ['Nieman et al. (2018), Conservation Physiology:','algae and sediment change underwater light.','https://pmc.ncbi.nlm.nih.gov/articles/PMC6097597'],
+    ['Nishidai and Maruyama (2017), Jpn J Ichthyol:','rainbow trout lure color preference versus turbidity (one pond study).','https://www.jstage.jst.go.jp/article/jji/64/2/64_64-113/_article/-char/en'],
+    ['Pope and Fry (1997), Applied Optics:','absorption spectrum of pure water.','https://omlc.org/spectra/water/abs/pope97.html']
+  ];
+
+  build();
+  render();
+})();
+</script>
+
+<script>
+(function(){
+  var el=document.getElementById('offline');
+  function ok(){el.textContent='Saved for offline use';el.className='status ok';}
+  if(location.protocol==='file:'){el.textContent='Open this from its web address to save it for offline use.';return;}
+  if(!('serviceWorker' in navigator)){el.textContent='This browser cannot save the app for offline use.';return;}
+  navigator.serviceWorker.register('./sw.js').then(function(){if(navigator.serviceWorker.controller)ok();}).catch(function(){el.textContent='Could not save for offline use. Reload while you have signal.';});
+  navigator.serviceWorker.addEventListener('controllerchange',ok);
+  navigator.serviceWorker.ready.then(function(){return caches.keys();}).then(function(k){if(k&&k.length)ok();}).catch(function(){});
+})();
+</script>
+</body>
+</html>
