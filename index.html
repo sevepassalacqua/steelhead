@@ -94,7 +94,7 @@ button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .key i{display:inline-block;vertical-align:middle;margin-right:6px}
 .k-solid{width:22px;height:0;border-top:3.5px solid var(--fg)}
 .k-dash{width:22px;height:0;border-top:2.5px dashed var(--fg)}
-.k-rings{width:60px;height:10px;border-radius:2px;background:linear-gradient(90deg,hsl(278 62% 20%),hsl(278 74% 33%),hsl(278 92% 50%),hsl(278 88% 67%),hsl(278 80% 83%))}
+.k-rings{width:60px;height:10px;border-radius:2px;background:linear-gradient(90deg,hsl(278 62% 20%),hsl(278 74% 33%),hsl(278 92% 50%),hsl(278 88% 67%))}
 
 .cell{stroke:var(--panel);stroke-width:1}
 .seg-off{fill:var(--line)}
@@ -194,7 +194,7 @@ h3{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:.03e
         <div class="key">
           <span><i class="k-solid"></i>Start here</span>
           <span><i class="k-dash"></i>Accent or hot spot</span>
-          <span><i class="k-rings"></i>Rings, inside to out: deep, dark, pure, light, pale</span>
+          <span><i class="k-rings"></i>Rings, inside to out: deep, dark, pure, light</span>
         </div>
       </div>
     </div>
@@ -376,7 +376,7 @@ h3{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:.03e
   }
 
   /* ---------- geometry ---------- */
-  var RING=[[58,80],[80,102],[102,124],[124,146],[146,168]];
+  var RING=[[58,85.5],[85.5,113],[113,140.5],[140.5,168]];
   function polar(r,a){var t=a*Math.PI/180;return [r*Math.sin(t),-r*Math.cos(t)];}
   function f(n){return n.toFixed(2);}
   function sector(r0,r1,a0,a1){
@@ -414,7 +414,7 @@ h3{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:.03e
       });
     }
     var view=mini?214:316;
-    for(r=0;r<5;r++)for(i=0;i<24;i++){
+    for(r=0;r<4;r++)for(i=0;i<24;i++){
       var cv=cell[i][r],op=cv>0?.38+.62*cv:.3;
       out+='<path class="cell" d="'+sector(RING[r][0],RING[r][1],i*15-7.5,i*15+7.5)+'" style="fill:'+col(i,r)+';opacity:'+op.toFixed(2)+'"/>';
     }
